@@ -1,0 +1,40 @@
+# THUNDERDOME — AlwaysInstallElevated Lab — one-command build.
+#
+#   cd build && vagrant up
+#
+# Stands up a Windows Server 2022 EVALUATION box (180-day, no license cost), creates the
+# low-priv foothold user, flips AlwaysInstallElevated on, and plants a SYSTEM-only flag.
+# Host-only network, no route off your box.
+#
+# Requires: Vagrant + VirtualBox.
+# Attack it as j.doe (console/RDP, or WinRM) from your own machine; walkthrough in ../.
+# Tear down with:  vagrant destroy -f
+Vagrant.configure("2") do |config|
+  config.vm.box          = "jborean93/WindowsServer2022"
+  config.vm.boot_timeout = 1800
+  config.vm.communicator = "winrm"
+  config.winrm.username  = "vagrant"
+  config.winrm.password  = "vagrant"
+  config.winrm.timeout   = 1800
+
+  config.vm.hostname = "TD-AIE"
+  config.vm.network "private_network", ip: "10.66.7.2"
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name   = "THUNDERDOME-AIE"
+    vb.memory = 4096
+    vb.cpus   = 2
+    vb.gui    = false
+  end
+
+  # Seed the vulnerable surface.
+  config.vm.provision "seed", type: "shell", path: "provision/seed-aie.ps1"
+
+  config.vm.post_up_message = <<-MSG
+
+  THUNDERDOME AIE lab is live at 10.66.7.2.
+  Log in as  j.doe / Gr1nd3r_9xQ!  (standard user) and turn it into SYSTEM.
+  Walkthrough: ../WALKTHROUGH.md   Grade: python3 ../grade.py THD{...}
+  WITNESS ME.
+  MSG
+end
